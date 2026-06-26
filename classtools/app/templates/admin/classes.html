@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Lớp - ClassTools{% endblock %}
+{% block page_title %}Quản lý Lớp học{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-chalkboard me-2 text-primary"></i>Danh sách Lớp học
+      </h5>
+      <div class="d-flex gap-2 flex-wrap">
+        <div class="search-bar">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-control" id="searchClass" placeholder="Tìm kiếm lớp..."
+                 oninput="filterTable('searchClass', 'classesTable')" style="padding-left:40px; width:220px;">
+        </div>
+        <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#addClassModal">
+          <i class="fas fa-plus"></i> Thêm Lớp
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped" id="classesTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mã lớp</th>
+            <th>Tên lớp</th>
+            <th>Giảng viên</th>
+            <th>Học kỳ</th>
+            <th>Năm học</th>
+            <th>Sĩ số</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if classes %}
+            {% for cls in classes %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><span class="fw-semibold text-primary">{{ cls.class_code }}</span></td>
+              <td>{{ cls.class_name }}</td>
+              <td>
+                {% if cls.teacher %}
+                  <div class="d-flex align-items-center gap-2">
+                    <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;">
+                      {{ cls.teacher.full_name[0] | upper }}
+                    </div>
+                    {{ cls.teacher.full_name }}
+                  </div>
+                {% else %}
+                  <span class="text-muted">Chưa phân công</span>
+                {% endif %}
+              </td>
+              <td>{{ cls.semester | default('-') }}</td>
+              <td>{{ cls.academic_year | default('-') }}</td>
+              <td>
+                <span class="badge bg-light text-dark">
+                  <i class="fas fa-users me-1"></i>{{ cls.student_count | default(0) }}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button class="btn btn-sm btn-soft-primary" data-bs-toggle="modal"
+                          data-bs-target="#editClassModal" title="Sửa"
+                          onclick="editClass('{{ cls.id }}', '{{ cls.class_code }}', '{{ cls.class_name | replace("'", "\\'") }}', '{{ cls.teacher_id or "" }}', '{{ cls.semester }}', '{{ cls.academic_year }}')">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button class="btn btn-sm btn-soft-success" data-bs-toggle="modal"
+                          data-bs-target="#assignStudentsModal" title="Phân SV"
+                          onclick="setAssignClassId({{ cls.id }})">
+                    <i class="fas fa-user-plus"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('admin.delete_class', class_id=cls.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-sm btn-soft-danger"
+                            data-confirm="Bạn có chắc chắn muốn xóa lớp {{ cls.name }}?" title="Xóa">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Chưa có lớp nào
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# Pagination #}
+    {% if pagination %}
+    <div class="d-flex justify-content-between align-items-center px-4 py-3">
+      <span class="text-muted" style="font-size:14px;">
+        Tổng: {{ pagination.total }} lớp học
+      </span>
+      <nav>
+        <ul class="pagination mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.classes', page=pagination.prev_num) }}">
+              <i class="fas fa-chevron-left"></i>
+            </a>
+          </li>
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('admin.classes', page=p) }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.classes', page=pagination.next_num) }}">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ===== Add Class Modal ===== #}
+<div class="modal fade" id="addClassModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-plus-circle me-2 text-primary"></i>Thêm Lớp học mới</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.create_class') }}" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Mã lớp</label>
+              <input type="text" class="form-control" name="class_code" required placeholder="CNTT01">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tên lớp</label>
+              <input type="text" class="form-control" name="class_name" required placeholder="Công nghệ thông tin 01">
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Giảng viên</label>
+              <select class="form-select" name="teacher_id">
+                <option value="">-- Chọn giảng viên --</option>
+                {% for teacher in teachers | default([]) %}
+                <option value="{{ teacher.id }}">{{ teacher.full_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Học kỳ</label>
+              <select class="form-select" name="semester" required>
+                <option value="HK1">Học kỳ 1</option>
+                <option value="HK2">Học kỳ 2</option>
+                <option value="HK3">Học kỳ hè</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Năm học</label>
+              <input type="number" class="form-control" name="academic_year" required placeholder="2026">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient"><i class="fas fa-save me-1"></i> Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== Edit Class Modal ===== #}
+<div class="modal fade" id="editClassModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-pen me-2 text-primary"></i>Chỉnh sửa Lớp học</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" id="editClassForm" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Mã lớp</label>
+              <input type="text" class="form-control" name="class_code" id="editClassCode" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Tên lớp</label>
+              <input type="text" class="form-control" name="class_name" id="editClassName" required>
+            </div>
+            <div class="col-md-12">
+              <label class="form-label">Giảng viên</label>
+              <select class="form-select" name="teacher_id" id="editClassTeacher">
+                <option value="">-- Chọn giảng viên --</option>
+                {% for teacher in teachers | default([]) %}
+                <option value="{{ teacher.id }}">{{ teacher.full_name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Học kỳ</label>
+              <select class="form-select" name="semester" id="editClassSemester">
+                <option value="HK1">Học kỳ 1</option>
+                <option value="HK2">Học kỳ 2</option>
+                <option value="HK3">Học kỳ hè</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Năm học</label>
+              <input type="number" class="form-control" name="academic_year" id="editClassYear" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient"><i class="fas fa-save me-1"></i> Cập nhật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== Assign Students Modal ===== #}
+<div class="modal fade" id="assignStudentsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-user-plus me-2 text-success"></i>Phân công Sinh viên vào Lớp</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" id="assignStudentsForm" action="{{ url_for('admin.assign_students') }}" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="class_id" id="assignClassId">
+        <div class="modal-body">
+          <p class="text-muted mb-3">Chọn các sinh viên cần thêm vào lớp:</p>
+          <div class="mb-3">
+            <input type="text" class="form-control" placeholder="Tìm sinh viên..." id="searchStudentAssign">
+          </div>
+          <div style="max-height:300px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+            {% for student in students | default([]) %}
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" name="student_ids" value="{{ student.id }}" id="student_{{ student.id }}">
+              <label class="form-check-label" for="student_{{ student.id }}">
+                {{ student.full_name }} <small class="text-muted">({{ student.username }})</small>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient"><i class="fas fa-save me-1"></i> Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editClass(id, code, name, teacherId, semester, year) {
+  document.getElementById('editClassCode').value = code || '';
+  document.getElementById('editClassName').value = name || '';
+  document.getElementById('editClassTeacher').value = teacherId || '';
+  document.getElementById('editClassSemester').value = semester || '1';
+  document.getElementById('editClassYear').value = year || '';
+  document.getElementById('editClassForm').action = '/admin/classes/' + id + '/edit';
+}
+
+function setAssignClassId(classId) {
+  document.getElementById('assignClassId').value = classId;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Nhập / Cập nhật điểm</h1>
+            <p class="text-muted mb-0">Cập nhật kết quả bài tập của sinh viên.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 col-md-8 mx-auto">
+            <div class="card shadow-sm border-0 rounded-xl">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold text-gray-800">Thông tin điểm sinh viên</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Student details overview -->
+                    <div class="p-3 bg-light rounded-lg mb-4">
+                        <div class="row">
+                            <div class="col-6 mb-2">
+                                <small class="text-muted d-block">Sinh viên</small>
+                                <span class="fw-bold">{{ enrollment.student.full_name }}</span>
+                            </div>
+                            <div class="col-6 mb-2">
+                                <small class="text-muted d-block">MSSV</small>
+                                <span class="fw-bold text-primary">{{ enrollment.student.student_code or '-' }}</span>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted d-block">Lớp - Môn</small>
+                                <span class="text-dark">{{ enrollment.class_subject.class_.class_code }} - {{ enrollment.class_subject.subject.subject_name }}</span>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted d-block">Bài tập</small>
+                                <span class="badge bg-secondary">{{ assignment.title }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <form method="POST" action="">
+                        {{ form.hidden_tag() }}
+
+                        <!-- Điểm số -->
+                        <div class="mb-3">
+                            <label for="score" class="form-label fw-bold">Điểm số (Tối đa: {{ assignment.max_score }}) <span class="text-danger">*</span></label>
+                            {{ form.score(class="form-control form-control-lg", id="score", placeholder="Nhập số điểm", step="0.1", min="0", max=assignment.max_score) }}
+                            {% if form.score.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.score.errors %}
+                                        <span>{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="text-muted mt-1 d-block">Lưu ý: Thang điểm chuẩn được quy định cho bài này là từ 0 đến {{ assignment.max_score }}.</small>
+                        </div>
+
+                        <!-- Nhận xét -->
+                        <div class="mb-4">
+                            <label for="feedback" class="form-label fw-bold">Nhận xét, góp ý</label>
+                            {{ form.feedback(class="form-control", id="feedback", rows="3", placeholder="Nhập nhận xét bài làm của sinh viên...") }}
+                            {% if form.feedback.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.feedback.errors %}
+                                        <span>{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Submit Buttons -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('grades.grade_list', cs_id=enrollment.class_subject.id) }}" class="btn btn-outline-secondary px-4">
+                                Hủy bỏ
+                            </a>
+                            <button type="submit" class="btn btn-primary px-4 bg-gradient-primary">
+                                <i class="fa-solid fa-floppy-disk me-1"></i> Lưu điểm
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

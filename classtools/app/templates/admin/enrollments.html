@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Ghi danh - ClassTools{% endblock %}
+{% block page_title %}Quản lý Ghi danh Sinh viên{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <div class="row g-4 mb-4">
+    {# Class Subject Summary Card #}
+    <div class="col-100">
+      <div class="card p-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div>
+            <h4 class="fw-bold mb-1 text-primary"><i class="fas fa-layer-group me-2"></i>{{ cs.class_.class_code }} &mdash; {{ cs.subject.subject_name }}</h4>
+            <p class="text-muted mb-0">
+              <span class="me-3"><i class="fas fa-chalkboard me-1"></i>Lớp: {{ cs.class_.class_name }}</span>
+              <span class="me-3"><i class="fas fa-graduation-cap me-1"></i>Mã môn: {{ cs.subject.subject_code }}</span>
+              <span><i class="fas fa-calendar-alt me-1"></i>Học kỳ: {{ cs.semester }} ({{ cs.academic_year }})</span>
+            </p>
+          </div>
+          <div>
+            <span class="badge bg-primary px-3 py-2 fs-6">Sĩ số: {{ enrolled|length }} sinh viên</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    {# Enrolled Students List #}
+    <div class="col-lg-7">
+      <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-title">
+            <i class="fas fa-users-viewfinder me-2 text-success"></i>Sinh viên đã ghi danh
+          </h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>MSSV</th>
+                <th>Họ và tên</th>
+                <th>Email</th>
+                <th>Ngày ghi danh</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if enrolled %}
+                {% for enrollment in enrolled %}
+                <tr>
+                  <td><code>{{ enrollment.student.student_code or '-' }}</code></td>
+                  <td>
+                    <span class="fw-semibold">{{ enrollment.student.full_name }}</span>
+                  </td>
+                  <td>{{ enrollment.student.email }}</td>
+                  <td>{{ enrollment.enrolled_at.strftime('%d/%m/%Y') if enrollment.enrolled_at else '-' }}</td>
+                  <td>
+                    <form method="POST" action="{{ url_for('admin.remove_enrollment', enrollment_id=enrollment.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="button" class="btn btn-sm btn-soft-danger"
+                              data-confirm="Bạn có chắc chắn muốn hủy ghi danh sinh viên này?" title="Hủy ghi danh">
+                        <i class="fas fa-user-minus"></i> Hủy
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">
+                    <i class="fas fa-user-slash me-2"></i>Lớp học phần chưa có sinh viên nào.
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {# Add Students Column #}
+    <div class="col-lg-5">
+      <div class="card p-4 h-100" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-user-plus me-2"></i>Thêm sinh viên vào lớp</h5>
+        
+        {% if available_students %}
+          <div class="mb-3">
+            <input type="text" class="form-control" id="searchAvailable" placeholder="Tìm nhanh sinh viên..." oninput="filterAvailableList()">
+          </div>
+          <div class="list-group list-group-flush border rounded-3" style="max-height: 400px; overflow-y: auto;" id="availableList">
+            {% for student in available_students %}
+            <div class="list-group-item d-flex align-items-center justify-content-between p-3" data-name="{{ student.full_name | lower }} {{ student.student_code | lower }}">
+              <div>
+                <span class="fw-semibold d-block text-dark">{{ student.full_name }}</span>
+                <small class="text-muted">MSSV: <code>{{ student.student_code }}</code></small>
+              </div>
+              <form method="POST" action="{{ url_for('admin.add_enrollment', cs_id=cs.id, student_id=student.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-gradient py-1">
+                  <i class="fas fa-plus"></i> Thêm
+                </button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="alert alert-info mb-0">
+            <i class="fas fa-info-circle me-2"></i>Không có sinh viên nào chưa ghi danh.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  
+  <div class="mt-4">
+    <a href="{{ url_for('admin.class_subjects') }}" class="btn btn-light">
+      <i class="fas fa-arrow-left me-1"></i> Quay lại danh sách lớp-môn
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterAvailableList() {
+  const query = document.getElementById('searchAvailable').value.toLowerCase().trim();
+  const items = document.querySelectorAll('#availableList .list-group-item');
+  
+  items.forEach(item => {
+    const text = item.getAttribute('data-name');
+    if (text.includes(query)) {
+      item.style.display = 'flex';
+    } else {
+      item.style.display = 'none';
+    }
+  });
+}
+</script>
+{% endblock %}

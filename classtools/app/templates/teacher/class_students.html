@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - ClassTools{% endblock %}
+{% block page_title %}{{ title }} &mdash; {{ cs.class_.class_code }}{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <div class="mb-4">
+    <a href="{{ url_for('teacher.class_detail', cs_id=cs.id) }}" class="btn btn-light btn-sm">
+      <i class="fas fa-arrow-left me-1"></i> Quay lại chi tiết lớp
+    </a>
+  </div>
+
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-user-graduate me-2 text-primary"></i>Danh sách sinh viên ghi danh
+      </h5>
+    </div>
+    
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>MSSV</th>
+            <th>Họ và tên</th>
+            <th>Email</th>
+            <th>Số điện thoại</th>
+            <th>Trạng thái học</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if enrollments %}
+            {% for enrollment in enrollments %}
+            <tr>
+              <td><code>{{ enrollment.student.student_code or '-' }}</code></td>
+              <td><span class="fw-semibold">{{ enrollment.student.full_name }}</span></td>
+              <td>{{ enrollment.student.email }}</td>
+              <td>{{ enrollment.student.phone or '-' }}</td>
+              <td>
+                {% if enrollment.status == 'active' %}
+                  <span class="badge badge-status-active">Đang học</span>
+                {% elif enrollment.status == 'completed' %}
+                  <span class="badge bg-soft-info text-info">Hoàn thành</span>
+                {% else %}
+                  <span class="badge bg-soft-danger text-danger">Rút môn học</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Lớp học phần này chưa có sinh viên nào ghi danh.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

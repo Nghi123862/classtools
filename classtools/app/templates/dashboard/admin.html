@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - ClassTools{% endblock %}
+{% block page_title %}Dashboard Quản trị{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  {# ===== Stat Cards ===== #}
+  <div class="stats-row animate-stagger">
+    {# Total Students #}
+    <div class="stat-card">
+      <div class="stat-icon bg-primary-gradient">
+        <i class="fas fa-user-graduate"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ total_students | default(0) }}</div>
+        <div class="stat-label">Tổng Sinh viên</div>
+        <div class="stat-change positive">
+          <i class="fas fa-arrow-up"></i> {{ new_students | default(12) }}% so với tháng trước
+        </div>
+      </div>
+    </div>
+
+    {# Total Teachers #}
+    <div class="stat-card">
+      <div class="stat-icon bg-success-gradient">
+        <i class="fas fa-chalkboard-teacher"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ total_teachers | default(0) }}</div>
+        <div class="stat-label">Tổng Giảng viên</div>
+        <div class="stat-change positive">
+          <i class="fas fa-arrow-up"></i> {{ new_teachers | default(3) }}% so với tháng trước
+        </div>
+      </div>
+    </div>
+
+    {# Total Classes #}
+    <div class="stat-card">
+      <div class="stat-icon bg-warning-gradient">
+        <i class="fas fa-chalkboard"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ total_classes | default(0) }}</div>
+        <div class="stat-label">Tổng Lớp học</div>
+        <div class="stat-change positive">
+          <i class="fas fa-arrow-up"></i> {{ new_classes | default(5) }}% so với tháng trước
+        </div>
+      </div>
+    </div>
+
+    {# Total Subjects #}
+    <div class="stat-card">
+      <div class="stat-icon bg-info-gradient">
+        <i class="fas fa-book"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ total_subjects | default(0) }}</div>
+        <div class="stat-label">Tổng Môn học</div>
+        <div class="stat-change positive">
+          <i class="fas fa-arrow-up"></i> {{ new_subjects | default(2) }}% so với tháng trước
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Charts Row ===== #}
+  <div class="row g-4 mb-4">
+    {# Bar Chart: Students per Class #}
+    <div class="col-lg-7">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="fas fa-chart-bar me-2 text-primary"></i>Sinh viên theo Lớp</span>
+          <select class="form-select form-select-sm" style="width:auto;">
+            <option>Học kỳ này</option>
+            <option>Học kỳ trước</option>
+          </select>
+        </div>
+        <div class="card-body chart-container" style="height:350px;">
+          <canvas id="studentsPerClassChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# Donut Chart: Grade Distribution #}
+    <div class="col-lg-5">
+      <div class="card">
+        <div class="card-header">
+          <i class="fas fa-chart-pie me-2 text-primary"></i>Phân bố Xếp loại
+        </div>
+        <div class="card-body chart-container" style="height:350px;">
+          <canvas id="gradeDistributionChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Tables Row ===== #}
+  <div class="row g-4">
+    {# Recent Predictions #}
+    <div class="col-lg-7">
+      <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-title">
+            <i class="fas fa-brain me-2 text-primary"></i>Dự báo Gần đây
+          </h5>
+          <a href="{{ url_for('predictions.prediction_history') }}" class="btn btn-sm btn-soft-primary">
+            Xem tất cả <i class="fas fa-arrow-right ms-1"></i>
+          </a>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Sinh viên</th>
+                <th>Lớp</th>
+                <th>Điểm dự báo</th>
+                <th>Mức rủi ro</th>
+                <th>Thời gian</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if recent_predictions %}
+                {% for pred in recent_predictions[:10] %}
+                <tr>
+                  <td class="fw-semibold">{{ pred.student_name }}</td>
+                  <td>{{ pred.class_name }}</td>
+                  <td>
+                    <span class="fw-bold">{{ pred.predicted_score | round(1) }}</span>
+                  </td>
+                  <td>
+                    {% if pred.risk_level == 'low' %}
+                      <span class="badge badge-risk-low">Thấp</span>
+                    {% elif pred.risk_level == 'medium' %}
+                      <span class="badge badge-risk-medium">Trung bình</span>
+                    {% elif pred.risk_level == 'high' %}
+                      <span class="badge badge-risk-high">Cao</span>
+                    {% else %}
+                      <span class="badge badge-risk-critical">Nghiêm trọng</span>
+                    {% endif %}
+                  </td>
+                  <td class="text-muted">{{ pred.created_at | default('N/A') }}</td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox me-2"></i>Chưa có dự báo nào
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {# At-risk Students #}
+    <div class="col-lg-5">
+      <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-title">
+            <i class="fas fa-exclamation-triangle me-2 text-warning"></i>SV Có nguy cơ
+          </h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Sinh viên</th>
+                <th>Điểm TB</th>
+                <th>Rủi ro</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if at_risk_students %}
+                {% for student in at_risk_students %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="user-avatar-sm" style="width:30px;height:30px;font-size:11px;border-radius:50%;background:var(--accent-gradient);color:#fff;display:flex;align-items:center;justify-content:center;">
+                        {{ student.name[0] | upper }}
+                      </div>
+                      <span class="fw-semibold">{{ student.name }}</span>
+                    </div>
+                  </td>
+                  <td>{{ student.avg_score | round(1) }}</td>
+                  <td>
+                    {% if student.risk_level == 'high' %}
+                      <span class="badge badge-risk-high">Cao</span>
+                    {% else %}
+                      <span class="badge badge-risk-critical">Nghiêm trọng</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="3" class="text-center py-4 text-muted">
+                    <i class="fas fa-check-circle me-2 text-success"></i>Không có SV nào có nguy cơ
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Students per Class Bar Chart
+  const classLabels = {{ class_labels | default(['CNTT01','CNTT02','CNTT03','CNTT04','CNTT05']) | tojson }};
+  const classData = {{ class_student_counts | default([45, 38, 42, 35, 40]) | tojson }};
+  createBarChart('studentsPerClassChart', classLabels, classData, '');
+
+  // Grade Distribution Donut Chart
+  const gradeLabels = {{ grade_labels | default(['Xuất sắc', 'Giỏi', 'Khá', 'Trung bình', 'Yếu']) | tojson }};
+  const gradeData = {{ grade_counts | default([15, 35, 80, 45, 10]) | tojson }};
+  createDonutChart('gradeDistributionChart', gradeLabels, gradeData,
+    ['#667eea', '#10b981', '#06b6d4', '#f59e0b', '#ef4444']);
+});
+</script>
+{% endblock %}

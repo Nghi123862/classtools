@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>Lịch sử chạy dự báo</h1>
+            <p class="text-muted mb-0">Xem lại các kết quả dự đoán kết quả học tập của sinh viên đã thực hiện trước đây.</p>
+        </div>
+    </div>
+
+    <!-- Bộ lọc Filter -->
+    <div class="card shadow-sm border-0 rounded-xl mb-4 bg-white">
+        <div class="card-body">
+            <form method="GET" action="" class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label for="cs_id" class="form-label fw-bold text-xs uppercase text-muted">Lọc theo học phần lớp học</label>
+                    <select class="form-select" id="cs_id" name="cs_id">
+                        <option value="">-- Tất cả lớp học phần --</option>
+                        {% for cs in class_subjects %}
+                        <option value="{{ cs.id }}" {% if cs_filter == cs.id %}selected{% endif %}>
+                            {{ cs.class_.class_code }} - {{ cs.subject.subject_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button type="submit" class="btn btn-primary bg-gradient-primary">
+                        <i class="fa-solid fa-filter me-1"></i> Lọc dữ liệu
+                    </button>
+                </div>
+                <div class="col-md-3 d-grid">
+                    <a href="{{ url_for('predictions.prediction_history') }}" class="btn btn-outline-secondary">
+                        <i class="fa-solid fa-arrows-rotate me-1"></i> Làm mới
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bảng lịch sử dự đoán -->
+    <div class="card shadow-sm border-0 rounded-xl bg-white mb-4">
+        <div class="card-body px-0 py-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-dark text-uppercase text-xs">
+                        <tr>
+                            <th class="ps-4" style="width: 100px;">Thời gian</th>
+                            <th style="min-width: 180px;">Sinh viên</th>
+                            <th style="min-width: 180px;">Học phần môn học</th>
+                            <th class="text-center" style="width: 120px;">Dự kiến Điểm</th>
+                            <th class="text-center" style="width: 100px;">Dự kiến Grade</th>
+                            <th class="text-center" style="width: 150px;">Mức rủi ro</th>
+                            <th class="text-center" style="width: 100px;">Độ tin cậy</th>
+                            <th class="text-center pe-4" style="width: 150px;">Phiên bản Model</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in predictions.items %}
+                        <tr>
+                            <td class="ps-4 fw-semibold text-muted text-xs">
+                                {{ p.predicted_at.strftime('%d/%m/%Y') }}<br>
+                                <small>{{ p.predicted_at.strftime('%H:%M') }}</small>
+                            </td>
+                            <td>
+                                <div class="fw-bold">{{ p.student.full_name }}</div>
+                                <small class="text-muted">MSSV: {{ p.student.student_code or '-' }}</small>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">{{ p.class_subject.subject.subject_name }}</div>
+                                <small class="text-muted">Lớp: {{ p.class_subject.class_.class_code }}</small>
+                            </td>
+                            <td class="text-center fw-bold text-primary">{{ p.predicted_score }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-secondary rounded-pill px-2.5 py-1 text-xs">{{ p.predicted_grade }}</span>
+                            </td>
+                            <td class="text-center">
+                                {% if p.risk_level == 'low' %}
+                                    <span class="badge bg-success rounded-pill px-3 py-1.5 text-2xs text-uppercase">AN TOÀN</span>
+                                {% elif p.risk_level == 'medium' %}
+                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1.5 text-2xs text-uppercase">TRUNG BÌNH</span>
+                                {% elif p.risk_level == 'high' %}
+                                    <span class="badge rounded-pill px-3 py-1.5 text-2xs text-uppercase text-white" style="background-color: #f97316 !important;">RỦI RO CAO</span>
+                                {% else %}
+                                    <span class="badge bg-danger rounded-pill px-3 py-1.5 text-2xs text-uppercase">NGUY CẤP</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center fw-semibold text-secondary">{{ "%.0f"|format(p.confidence * 100) }}%</td>
+                            <td class="text-center pe-4"><code class="bg-light p-1 rounded text-2xs">{{ p.model_version }}</code></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-4">
+                                <span class="text-muted">Chưa thực hiện lượt dự báo nào phù hợp với bộ lọc hiện tại.</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phân trang Pagination -->
+    {% if predictions.pages > 1 %}
+    <nav aria-label="Page navigation" class="d-flex justify-content-center">
+        <ul class="pagination pagination-md">
+            <li class="page-item {% if not predictions.has_prev %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('predictions.prediction_history', page=predictions.prev_num, cs_id=cs_filter) }}" aria-label="Previous">
+                    <span aria-hidden="true">&laquo; Trang trước</span>
+                </a>
+            </li>
+            {% for page_num in predictions.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                    <li class="page-item {% if page_num == predictions.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('predictions.prediction_history', page=page_num, cs_id=cs_filter) }}">{{ page_num }}</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not predictions.has_next %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('predictions.prediction_history', page=predictions.next_num, cs_id=cs_filter) }}" aria-label="Next">
+                    <span aria-hidden="true">Trang sau &raquo;</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

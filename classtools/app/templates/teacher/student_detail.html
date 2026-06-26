@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - ClassTools{% endblock %}
+{% block page_title %}Chi tiết sinh viên học tập{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <div class="mb-4">
+    <a href="{{ url_for('teacher.class_detail', cs_id=cs.id) }}" class="btn btn-light btn-sm">
+      <i class="fas fa-arrow-left me-1"></i> Quay lại chi tiết lớp
+    </a>
+  </div>
+
+  <div class="row g-4">
+    {# Left side: Info and Grades #}
+    <div class="col-lg-7">
+      <div class="card p-4 mb-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <div class="d-flex align-items-center gap-3">
+          <div style="width:60px;height:60px;border-radius:50%;background:var(--accent-gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;flex-shrink:0;">
+            {{ student.full_name[0] | upper }}
+          </div>
+          <div>
+            <h4 class="fw-bold mb-1 text-dark">{{ student.full_name }}</h4>
+            <p class="text-muted mb-0">
+              <span class="me-3">MSSV: <code>{{ student.student_code or '-' }}</code></span>
+              <span class="me-3"><i class="fas fa-envelope me-1"></i>{{ student.email }}</span>
+              {% if student.phone %}
+                <span><i class="fas fa-phone me-1"></i>{{ student.phone }}</span>
+              {% endif %}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <div class="table-header">
+          <h5 class="table-title">
+            <i class="fas fa-list-check me-2 text-primary"></i>Chi tiết các điểm thành phần
+          </h5>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Bài tập/Kiểm tra</th>
+                <th>Trọng số</th>
+                <th>Điểm số</th>
+                <th>Nhận xét</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if grades %}
+                {% for item in grades %}
+                <tr>
+                  <td><span class="fw-semibold">{{ item.assignment.title }}</span></td>
+                  <td><code>{{ item.assignment.weight }}%</code></td>
+                  <td>
+                    {% if item.grade and item.grade.score is not None %}
+                      <span class="fw-bold">{{ item.grade.score }}</span>
+                      <small class="text-muted">/{{ item.assignment.max_score }}</small>
+                    {% else %}
+                      <span class="text-muted">&mdash;</span>
+                    {% endif %}
+                  </td>
+                  <td><span class="text-muted" style="font-size:13px;">{{ item.grade.feedback or '-' if item.grade else '-' }}</span></td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="4" class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox me-2"></i>Chưa thiết lập cột điểm nào.
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {# Right side: AI Predictions and logs #}
+    <div class="col-lg-5">
+      <div class="card p-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-brain me-2"></i>Dự báo AI & Cảnh báo rủi ro</h5>
+        
+        {% if predictions %}
+          {% set latest = predictions[0] %}
+          <div class="text-center py-3 border-bottom mb-4">
+            <div class="mb-2">Xếp loại dự báo</div>
+            <div class="display-4 fw-bold text-gradient mb-1">{{ latest.predicted_grade }}</div>
+            <div class="text-muted mb-3">Điểm dự báo: <strong class="text-dark">{{ latest.predicted_score | round(1) }}</strong></div>
+            
+            <div class="d-flex justify-content-center gap-2">
+              {% if latest.risk_level == 'low' %}
+                <span class="badge badge-status-active"><i class="fas fa-circle-check me-1"></i>An toàn</span>
+              {% elif latest.risk_level == 'medium' %}
+                <span class="badge badge-role-teacher"><i class="fas fa-circle-exclamation me-1"></i>Rủi ro trung bình</span>
+              {% elif latest.risk_level == 'high' %}
+                <span class="badge bg-soft-danger text-danger"><i class="fas fa-triangle-exclamation me-1"></i>Rủi ro Cao</span>
+              {% else %}
+                <span class="badge bg-danger text-white"><i class="fas fa-skull-crossbones me-1"></i>Nguy cấp</span>
+              {% endif %}
+              <span class="badge bg-light text-dark">Độ tin cậy: {{ (latest.confidence * 100) | round(0) }}%</span>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mb-2"><i class="fas fa-history me-1"></i>Lịch sử dự báo gần đây</h6>
+          <div class="timeline-mini">
+            {% for pred in predictions %}
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom text-muted" style="font-size:13px;">
+              <div>
+                <span class="fw-semibold text-primary">{{ pred.predicted_grade }}</span>
+                <span>(Điểm: {{ pred.predicted_score | round(1) }})</span>
+              </div>
+              <div style="font-size:11px;">
+                {{ pred.predicted_at.strftime('%d/%m/%Y') }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="fas fa-robot fa-3x mb-3 text-muted" style="opacity: 0.3;"></i>
+            <p class="mb-0">Hệ thống chưa tạo dự đoán học tập cho sinh viên này.</p>
+            <a href="{{ url_for('predictions.predict_student') }}?student_id={{ student.id }}&class_subject_id={{ cs.id }}" class="btn btn-sm btn-gradient mt-3">
+              <i class="fas fa-play me-1"></i> Tạo dự báo ngay
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

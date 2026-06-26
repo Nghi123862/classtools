@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-graduation-cap me-2 text-primary"></i>Bảng điểm môn học</h1>
+            <p class="text-muted mb-0">Lớp: <strong>{{ cs.class_.class_name }} ({{ cs.class_.class_code }})</strong> | Môn học: <strong>{{ cs.subject.subject_name }} ({{ cs.subject.subject_code }})</strong></p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary me-2">
+                <i class="fa-solid fa-arrow-left me-1"></i> Quay lại
+            </a>
+            <div class="btn-group">
+                <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa-solid fa-pen-to-square me-1"></i> Nhập điểm hàng loạt
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% for assignment in assignments %}
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('grades.bulk_edit_grades', cs_id=cs.id, assignment_id=assignment.id) }}">
+                            {{ assignment.title }} ({{ assignment.type }})
+                        </a>
+                    </li>
+                    {% else %}
+                    <li><span class="dropdown-item text-muted">Chưa có bài tập nào</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông tin bài tập & Trọng số -->
+    <div class="card shadow-sm border-0 mb-4 rounded-xl">
+        <div class="card-body py-3">
+            <h6 class="card-title text-uppercase text-xs text-muted mb-3 font-weight-bold">Danh sách cột điểm & Trọng số</h6>
+            <div class="row g-3">
+                {% for a in assignments %}
+                <div class="col-md-2 col-sm-4 col-6">
+                    <div class="p-2 border rounded-lg bg-light text-center">
+                        <small class="d-block text-muted text-xs text-truncate" title="{{ a.title }}">{{ a.title }}</small>
+                        <span class="fw-bold text-primary">{{ a.weight }}%</span>
+                        <small class="d-block text-secondary text-2xs">(Max: {{ a.max_score }})</small>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12 text-center py-2">
+                    <span class="text-muted">Chưa có cột điểm nào được định nghĩa cho môn này.</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng điểm chi tiết -->
+    <div class="card shadow-sm border-0 rounded-xl">
+        <div class="card-header bg-white py-3 d-flex align-items-center justify-content-between">
+            <h5 class="card-title mb-0 text-gray-800 fw-bold">Danh sách điểm sinh viên</h5>
+            <span class="badge bg-secondary rounded-pill">Sĩ số: {{ grade_table|length }}</span>
+        </div>
+        <div class="card-body px-0 py-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-dark text-uppercase text-xs">
+                        <tr>
+                            <th class="ps-4" style="width: 80px;">MSSV</th>
+                            <th style="min-width: 180px;">Họ và tên</th>
+                            {% for a in assignments %}
+                            <th class="text-center" style="width: 110px;" title="{{ a.title }}">{{ a.title }}</th>
+                            {% endfor %}
+                            <th class="text-center bg-light text-dark font-weight-bold" style="width: 100px;">TB (Hệ 10)</th>
+                            <th class="text-center" style="width: 100px;">Xếp loại</th>
+                            <th class="text-center pe-4" style="width: 120px;">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in grade_table %}
+                        <tr>
+                            <td class="ps-4 fw-semibold text-muted">{{ row.student.student_code or '-' }}</td>
+                            <td>
+                                <div class="fw-bold">{{ row.student.full_name }}</div>
+                                <small class="text-muted">{{ row.student.email }}</small>
+                            </td>
+                            {% for a in assignments %}
+                            <td class="text-center">
+                                {% set grade = row.grades.get(a.id) %}
+                                {% if grade and grade.score is not None %}
+                                    <div class="d-inline-block position-relative">
+                                        <span class="fw-bold text-dark">{{ grade.score }}</span>
+                                        <a href="{{ url_for('grades.edit_grade', enrollment_id=row.enrollment.id, assignment_id=a.id) }}" 
+                                           class="text-xs text-primary d-block font-weight-normal hover-underline">Sửa</a>
+                                    </div>
+                                {% else %}
+                                    <a href="{{ url_for('grades.edit_grade', enrollment_id=row.enrollment.id, assignment_id=a.id) }}" 
+                                       class="btn btn-xs btn-outline-primary py-0 px-1 text-2xs">
+                                        <i class="fa-solid fa-plus me-1"></i>Nhập
+                                    </a>
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                            <td class="text-center bg-light fw-bold text-lg">
+                                {% if row.average is not None %}
+                                    {% if row.average >= 8.5 %}
+                                        <span class="text-success">{{ "%.2f"|format(row.average) }}</span>
+                                    {% elif row.average >= 5.5 %}
+                                        <span class="text-warning-dark">{{ "%.2f"|format(row.average) }}</span>
+                                    {% else %}
+                                        <span class="text-danger">{{ "%.2f"|format(row.average) }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if row.average is not None %}
+                                    {% if row.average >= 8.5 %}
+                                        <span class="badge bg-success rounded-pill px-3 py-2 text-xs">A</span>
+                                    {% elif row.average >= 7.0 %}
+                                        <span class="badge bg-primary rounded-pill px-3 py-2 text-xs">B</span>
+                                    {% elif row.average >= 5.5 %}
+                                        <span class="badge bg-info text-dark rounded-pill px-3 py-2 text-xs">C</span>
+                                    {% elif row.average >= 4.0 %}
+                                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 text-xs">D</span>
+                                    {% else %}
+                                        <span class="badge bg-danger rounded-pill px-3 py-2 text-xs">F</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center pe-4">
+                                <a href="{{ url_for('grades.student_grade_summary', student_id=row.student.id) }}" 
+                                   class="btn btn-sm btn-outline-info" title="Xem chi tiết">
+                                    <i class="fa-solid fa-eye"></i> Chi tiết
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="{{ 5 + assignments|length }}" class="text-center py-4">
+                                <p class="text-muted mb-0">Chưa có sinh viên nào ghi danh vào lớp-môn này.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

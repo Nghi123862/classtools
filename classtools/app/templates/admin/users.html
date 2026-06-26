@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Users - ClassTools{% endblock %}
+{% block page_title %}Quản lý Người dùng{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  {# ===== Header & Filters ===== #}
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-users me-2 text-primary"></i>Danh sách Người dùng
+      </h5>
+      <div class="d-flex gap-2 flex-wrap">
+        {# Search #}
+        <div class="search-bar">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-control" id="searchUser" placeholder="Tìm kiếm..."
+                 oninput="filterTable('searchUser', 'usersTable')" style="padding-left:40px; width:220px;">
+        </div>
+
+        {# Role Filter #}
+        <select class="form-select" id="roleFilter" style="width:160px;" onchange="filterByRole()">
+          <option value="">Tất cả vai trò</option>
+          <option value="admin">Admin</option>
+          <option value="teacher">Giảng viên</option>
+          <option value="student">Sinh viên</option>
+        </select>
+
+        {# Add User Button #}
+        <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#addUserModal">
+          <i class="fas fa-plus"></i> Thêm User
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped" id="usersTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Họ và tên</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Vai trò</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if users %}
+            {% for user in users %}
+            <tr data-role="{{ user.role }}">
+              <td>{{ user.id }}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div style="width:32px;height:32px;border-radius:50%;background:var(--accent-gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0;">
+                    {{ user.full_name[0] | upper if user.full_name else 'U' }}
+                  </div>
+                  <span class="fw-semibold">{{ user.full_name or '-' }}</span>
+                </div>
+              </td>
+              <td><code>{{ user.username }}</code></td>
+              <td>{{ user.email or '-' }}</td>
+              <td>
+                {% if user.role == 'admin' %}
+                  <span class="badge badge-role-admin">Admin</span>
+                {% elif user.role == 'teacher' %}
+                  <span class="badge badge-role-teacher">Giảng viên</span>
+                {% else %}
+                  <span class="badge badge-role-student">Sinh viên</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if user.is_active | default(true) %}
+                  <span class="badge badge-status-active">Hoạt động</span>
+                {% else %}
+                  <span class="badge badge-status-inactive">Vô hiệu</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button class="btn btn-sm btn-soft-primary" data-bs-toggle="modal"
+                          data-bs-target="#editUserModal" title="Sửa"
+                          onclick="editUser({{ user.id }}, '{{ user.full_name }}', '{{ user.username }}', '{{ user.email }}', '{{ user.role }}')">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-sm btn-soft-danger" data-confirm="Bạn có chắc chắn muốn xóa người dùng {{ user.full_name }}?" title="Xóa">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Chưa có người dùng nào
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# Pagination #}
+    {% if pagination %}
+    <div class="d-flex justify-content-between align-items-center px-4 py-3">
+      <span class="text-muted" style="font-size:14px;">
+        Hiển thị {{ pagination.per_page * (pagination.page - 1) + 1 }} - 
+        {{ [pagination.per_page * pagination.page, pagination.total] | min }} 
+        / {{ pagination.total }} người dùng
+      </span>
+      <nav>
+        <ul class="pagination mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.users', page=pagination.prev_num) }}">
+              <i class="fas fa-chevron-left"></i>
+            </a>
+          </li>
+          {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('admin.users', page=p) }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.users', page=pagination.next_num) }}">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ===== Add User Modal ===== #}
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addUserModalLabel">
+          <i class="fas fa-user-plus me-2 text-primary"></i>Thêm Người dùng mới
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.create_user') }}" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Họ và tên</label>
+            <input type="text" class="form-control" name="full_name" required placeholder="Nguyễn Văn A">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tên đăng nhập</label>
+            <input type="text" class="form-control" name="username" required placeholder="nguyenvana">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" name="email" required placeholder="email@example.com">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mật khẩu</label>
+            <input type="password" class="form-control" name="password" required placeholder="••••••••">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Vai trò</label>
+            <select class="form-select" name="role" required>
+              <option value="" disabled selected>-- Chọn vai trò --</option>
+              <option value="admin">Admin</option>
+              <option value="teacher">Giảng viên</option>
+              <option value="student">Sinh viên</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient">
+            <i class="fas fa-save me-1"></i> Lưu
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== Edit User Modal ===== #}
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editUserModalLabel">
+          <i class="fas fa-user-pen me-2 text-primary"></i>Chỉnh sửa Người dùng
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" id="editUserForm" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Họ và tên</label>
+            <input type="text" class="form-control" name="full_name" id="editFullName" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tên đăng nhập</label>
+            <input type="text" class="form-control" name="username" id="editUsername" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-control" name="email" id="editEmail" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Vai trò</label>
+            <select class="form-select" name="role" id="editRole" required>
+              <option value="admin">Admin</option>
+              <option value="teacher">Giảng viên</option>
+              <option value="student">Sinh viên</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mật khẩu mới <small class="text-muted">(để trống nếu không đổi)</small></label>
+            <input type="password" class="form-control" name="password" placeholder="••••••••">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient">
+            <i class="fas fa-save me-1"></i> Cập nhật
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editUser(id, fullName, username, email, role) {
+  document.getElementById('editFullName').value = fullName;
+  document.getElementById('editUsername').value = username;
+  document.getElementById('editEmail').value = email;
+  document.getElementById('editRole').value = role;
+  document.getElementById('editUserForm').action = '/admin/users/' + id + '/edit';
+}
+
+function filterByRole() {
+  const role = document.getElementById('roleFilter').value;
+  const rows = document.querySelectorAll('#usersTable tbody tr');
+
+  rows.forEach(function(row) {
+    if (!role || row.getAttribute('data-role') === role) {
+      row.style.display = '';
+    } else {
+      row.style.display = 'none';
+    }
+  });
+}
+</script>
+{% endblock %}

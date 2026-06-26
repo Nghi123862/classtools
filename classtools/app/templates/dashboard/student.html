@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - ClassTools{% endblock %}
+{% block page_title %}Dashboard Sinh viên{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  {# ===== Stat Cards ===== #}
+  <div class="stats-row animate-stagger">
+    <div class="stat-card">
+      <div class="stat-icon bg-primary-gradient">
+        <i class="fas fa-star"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ gpa | default(0) | round(2) }}</div>
+        <div class="stat-label">Điểm trung bình (GPA)</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon bg-success-gradient">
+        <i class="fas fa-book-open"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ enrolled_courses | default(0) }}</div>
+        <div class="stat-label">Môn đang học</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon bg-info-gradient">
+        <i class="fas fa-clipboard-check"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">{{ completed_assignments | default(0) }}</div>
+        <div class="stat-label">Bài tập hoàn thành</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      {% set risk = risk_level | default('low') %}
+      <div class="stat-icon {% if risk == 'low' %}bg-success-gradient{% elif risk == 'medium' %}bg-warning-gradient{% elif risk == 'high' %}bg-danger-gradient{% else %}bg-danger-gradient{% endif %}">
+        <i class="fas fa-shield-halved"></i>
+      </div>
+      <div class="stat-info">
+        <div class="stat-value">
+          {% if risk == 'low' %}Thấp
+          {% elif risk == 'medium' %}TB
+          {% elif risk == 'high' %}Cao
+          {% else %}Nguy hiểm{% endif %}
+        </div>
+        <div class="stat-label">Mức độ Rủi ro</div>
+        <div class="stat-change {% if risk == 'low' %}positive{% else %}negative{% endif %}">
+          {% if risk == 'low' %}
+            <i class="fas fa-check-circle"></i> Tốt
+          {% else %}
+            <i class="fas fa-exclamation-circle"></i> Cần cải thiện
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Charts & Prediction Row ===== #}
+  <div class="row g-4 mb-4">
+    {# Radar Chart: Performance by subject #}
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="fas fa-chart-radar me-2 text-primary"></i>Kết quả theo Môn học
+        </div>
+        <div class="card-body chart-container" style="height:350px;">
+          <canvas id="performanceRadarChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    {# Prediction Summary #}
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <i class="fas fa-brain me-2 text-primary"></i>Tóm tắt Dự báo
+        </div>
+        <div class="card-body d-flex flex-column align-items-center justify-content-center">
+          {% if prediction %}
+            <div class="prediction-score risk-{{ prediction.risk_level | default('low') }} mb-3">
+              <div class="score-value">{{ prediction.predicted_score | default(0) | round(1) }}</div>
+              <div class="score-label">Điểm dự báo</div>
+            </div>
+
+            <div class="mb-3">
+              {% if prediction.risk_level == 'low' %}
+                <span class="badge badge-risk-low fs-6 px-3 py-2">
+                  <i class="fas fa-check-circle me-1"></i> Rủi ro Thấp
+                </span>
+              {% elif prediction.risk_level == 'medium' %}
+                <span class="badge badge-risk-medium fs-6 px-3 py-2">
+                  <i class="fas fa-exclamation-circle me-1"></i> Rủi ro Trung bình
+                </span>
+              {% elif prediction.risk_level == 'high' %}
+                <span class="badge badge-risk-high fs-6 px-3 py-2">
+                  <i class="fas fa-exclamation-triangle me-1"></i> Rủi ro Cao
+                </span>
+              {% else %}
+                <span class="badge badge-risk-critical fs-6 px-3 py-2">
+                  <i class="fas fa-skull-crossbones me-1"></i> Nghiêm trọng
+                </span>
+              {% endif %}
+            </div>
+
+            <p class="text-muted text-center" style="font-size:14px;">
+              Độ tin cậy: <strong>{{ prediction.confidence | default(85) }}%</strong>
+            </p>
+
+            <a href="{{ url_for('student.my_predictions') }}" class="btn btn-soft-primary">
+              <i class="fas fa-eye me-1"></i> Xem chi tiết
+            </a>
+          {% else %}
+            <div class="empty-state">
+              <i class="fas fa-chart-line d-block mb-3" style="font-size:48px; color:var(--text-muted);"></i>
+              <h5>Chưa có dự báo</h5>
+              <p>Dự báo sẽ được tạo khi giảng viên thực hiện phân tích.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Recent Grades ===== #}
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-list-check me-2 text-primary"></i>Điểm số Gần đây
+      </h5>
+      <a href="{{ url_for('student.my_grades') }}" class="btn btn-sm btn-soft-primary">
+        Xem tất cả <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Môn học</th>
+            <th>Bài kiểm tra</th>
+            <th>Điểm</th>
+            <th>Xếp loại</th>
+            <th>Ngày</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if recent_grades %}
+            {% for grade in recent_grades %}
+            <tr>
+              <td class="fw-semibold">{{ grade.subject_name }}</td>
+              <td>{{ grade.assignment_name | default('Bài kiểm tra') }}</td>
+              <td>
+                <span class="fw-bold {% if grade.score >= 8 %}text-success{% elif grade.score >= 5 %}text-primary{% else %}text-danger{% endif %}">
+                  {{ grade.score | round(1) }}
+                </span>
+              </td>
+              <td>
+                {% if grade.score >= 9 %}
+                  <span class="badge badge-risk-low">Xuất sắc</span>
+                {% elif grade.score >= 7 %}
+                  <span class="badge badge-role-teacher">Khá - Giỏi</span>
+                {% elif grade.score >= 5 %}
+                  <span class="badge badge-risk-medium">Trung bình</span>
+                {% else %}
+                  <span class="badge badge-risk-critical">Yếu</span>
+                {% endif %}
+              </td>
+              <td class="text-muted">{{ grade.date | default('N/A') }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Chưa có điểm nào
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Performance Radar Chart
+  const subjectLabels = {{ subject_labels | default(['Toán', 'Lý', 'CSDL', 'Mạng', 'Lập trình', 'Anh văn']) | tojson }};
+  const subjectScores = {{ subject_scores | default([7.5, 6.8, 8.2, 7.0, 9.0, 6.5]) | tojson }};
+  createRadarChart('performanceRadarChart', subjectLabels, subjectScores, 'Điểm số');
+});
+</script>
+{% endblock %}

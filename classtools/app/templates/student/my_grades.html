@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Bảng điểm tổng hợp - ClassTools{% endblock %}
+{% block page_title %}Bảng điểm của tôi{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  {# Summary Row #}
+  <div class="row g-4 mb-4">
+    <div class="col-md-6">
+      <div class="card p-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card); display:flex; flex-direction:row; align-items:center; gap:20px;">
+        <div style="width:60px; height:60px; border-radius:50%; background:var(--accent-gradient); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px;">
+          <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div>
+          <small class="text-muted d-block">Điểm trung bình tích lũy hiện tại (GPA)</small>
+          <span class="display-6 fw-bold text-gradient">{{ overall_avg | round(2) if overall_avg is not None else '&mdash;' }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card); display:flex; flex-direction:row; align-items:center; gap:20px;">
+        <div style="width:60px; height:60px; border-radius:50%; background:linear-gradient(135deg,#10b981,#059669); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px;">
+          <i class="fas fa-book"></i>
+        </div>
+        <div>
+          <small class="text-muted d-block">Số môn học đang tham gia</small>
+          <span class="display-6 fw-bold text-dark">{{ all_grades | length }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Detailed Grades Table #}
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-table-list me-2 text-primary"></i>Chi tiết điểm theo từng học phần
+      </h5>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Mã lớp</th>
+            <th>Môn học</th>
+            <th>Số tín chỉ</th>
+            <th>Giảng viên</th>
+            <th>Điểm chấm</th>
+            <th>Điểm trung bình môn</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if all_grades %}
+            {% for item in all_grades %}
+            <tr>
+              <td><span class="fw-semibold">{{ item.class_subject.class_.class_code }}</span></td>
+              <td>
+                <span class="fw-semibold d-block text-dark">{{ item.subject.subject_name }}</span>
+                <small class="text-muted">Mã môn: <code>{{ item.subject.subject_code }}</code></small>
+              </td>
+              <td>{{ item.subject.credits }}</td>
+              <td>{{ item.class_subject.teacher.full_name if item.class_subject.teacher else 'Chưa phân công' }}</td>
+              <td>
+                <span class="badge bg-light text-dark">
+                  <i class="fas fa-circle-check me-1"></i>{{ item.grades_count }} cột điểm
+                </span>
+              </td>
+              <td>
+                {% if item.avg_score is not None %}
+                  <span class="fw-bold text-gradient fs-5">{{ item.avg_score | round(1) }}</span>
+                {% else %}
+                  <span class="text-muted">&mdash;</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('student.course_detail', cs_id=item.class_subject.id) }}" class="btn btn-sm btn-soft-primary">
+                  <i class="fas fa-eye me-1"></i> Xem chi tiết
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Bạn chưa có kết quả học tập nào.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

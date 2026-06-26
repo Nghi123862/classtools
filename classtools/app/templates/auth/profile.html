@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Hồ sơ cá nhân - ClassTools{% endblock %}
+{% block page_title %}Hồ sơ cá nhân{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <div class="row g-4">
+    
+    {# Profile Info Column #}
+    <div class="col-lg-6">
+      <div class="card p-4 h-100" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h4 class="fw-bold mb-4 text-primary"><i class="fas fa-id-card me-2"></i>Thông tin cá nhân</h4>
+        
+        <form method="POST" action="{{ url_for('auth.profile') }}" class="needs-validation" novalidate>
+          {{ form.csrf_token }}
+          <input type="hidden" name="submit" value="Cập nhật">
+          
+          <div class="mb-3 text-center py-3">
+            <div style="width:80px;height:80px;border-radius:50%;background:var(--accent-gradient);color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;margin:0 auto 10px;">
+              {{ current_user.full_name[0] | upper if current_user.full_name else 'U' }}
+            </div>
+            <h5 class="fw-bold mb-1">{{ current_user.full_name }}</h5>
+            <span class="badge bg-light text-dark">{{ current_user.role | upper }}</span>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Họ và tên</label>
+            {{ form.full_name(class="form-control") }}
+            {% if form.full_name.errors %}
+              {% for error in form.full_name.errors %}
+                <div class="text-danger" style="font-size:13px;">{{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            {{ form.email(class="form-control") }}
+            {% if form.email.errors %}
+              {% for error in form.email.errors %}
+                <div class="text-danger" style="font-size:13px;">{{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Số điện thoại</label>
+            {{ form.phone(class="form-control") }}
+            {% if form.phone.errors %}
+              {% for error in form.phone.errors %}
+                <div class="text-danger" style="font-size:13px;">{{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          {% if current_user.role == 'student' %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold text-muted">Mã sinh viên (Không thể sửa)</label>
+            <input type="text" class="form-control bg-light" value="{{ current_user.student_code or '-' }}" readonly>
+          </div>
+          {% endif %}
+          
+          <button type="submit" class="btn btn-gradient w-100 mt-3">
+            <i class="fas fa-save me-1"></i> Cập nhật hồ sơ
+          </button>
+        </form>
+      </div>
+    </div>
+    
+    {# Change Password Column #}
+    <div class="col-lg-6">
+      <div class="card p-4 h-100" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h4 class="fw-bold mb-4 text-primary"><i class="fas fa-key me-2"></i>Đổi mật khẩu</h4>
+        
+        <form method="POST" action="{{ url_for('auth.change_password') }}" class="needs-validation" novalidate>
+          {{ password_form.csrf_token }}
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mật khẩu hiện tại</label>
+            {{ password_form.current_password(class="form-control", placeholder="••••••••") }}
+            {% if password_form.current_password.errors %}
+              {% for error in password_form.current_password.errors %}
+                <div class="text-danger" style="font-size:13px;">{{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Mật khẩu mới</label>
+            {{ password_form.new_password(class="form-control", placeholder="••••••••") }}
+            {% if password_form.new_password.errors %}
+              {% for error in password_form.new_password.errors %}
+                <div class="text-danger" style="font-size:13px;">{{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Xác nhận mật khẩu mới</label>
+            {{ password_form.confirm_password(class="form-control", placeholder="••••••••") }}
+            {% if password_form.confirm_password.errors %}
+              {% for error in password_form.confirm_password.errors %}
+                <div class="text-danger" style="font-size:13px;">{{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          </div>
+          
+          <button type="submit" class="btn btn-soft-danger w-100 mt-4">
+            <i class="fas fa-sync me-1"></i> Thiết lập mật khẩu mới
+          </button>
+        </form>
+      </div>
+    </div>
+    
+  </div>
+</div>
+{% endblock %}

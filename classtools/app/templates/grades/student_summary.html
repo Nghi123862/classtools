@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-file-invoice me-2 text-primary"></i>Kết quả học tập</h1>
+            <p class="text-muted mb-0">Bảng điểm tổng hợp của sinh viên: <strong>{{ student.full_name }}</strong></p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            {% if current_user.role != 'student' %}
+                <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                    <i class="fa-solid fa-arrow-left me-1"></i> Quay lại
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Thông tin cá nhân -->
+    <div class="card shadow-sm border-0 rounded-xl mb-4 bg-gradient-light">
+        <div class="card-body py-3">
+            <div class="row text-center text-md-start">
+                <div class="col-md-3 border-end border-light-subtle">
+                    <small class="text-muted d-block uppercase text-xs">Mã sinh viên</small>
+                    <span class="fs-5 fw-bold text-primary">{{ student.student_code or '-' }}</span>
+                </div>
+                <div class="col-md-3 border-end border-light-subtle">
+                    <small class="text-muted d-block uppercase text-xs">Email liên lạc</small>
+                    <span class="fs-6 fw-bold text-dark">{{ student.email }}</span>
+                </div>
+                <div class="col-md-3 border-end border-light-subtle">
+                    <small class="text-muted d-block uppercase text-xs">Số điện thoại</small>
+                    <span class="fs-6 fw-bold text-dark">{{ student.phone or 'Chưa cập nhật' }}</span>
+                </div>
+                <div class="col-md-3">
+                    <small class="text-muted d-block uppercase text-xs">Số môn học đăng ký</small>
+                    <span class="fs-5 fw-bold text-success">{{ summary|length }} học phần</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách môn học và điểm số -->
+    <div class="row g-4">
+        {% for course in summary %}
+        <div class="col-12 col-xl-6">
+            <div class="card shadow-sm border-0 rounded-xl h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-0">
+                    <div>
+                        <h5 class="mb-0 fw-bold text-gray-800">{{ course.subject.subject_name }}</h5>
+                        <small class="text-muted">Mã HP: {{ course.subject.subject_code }} | Lớp: {{ course.class_.class_code }}</small>
+                    </div>
+                    <div class="text-end">
+                        {% if course.average is not None %}
+                            <div class="text-xs text-muted">ĐIỂM TRUNG BÌNH</div>
+                            <span class="fs-4 fw-black {% if course.average >= 8.5 %}text-success{% elif course.average >= 5.5 %}text-warning-dark{% else %}text-danger{% endif %}">
+                                {{ "%.2f"|format(course.average) }}
+                            </span>
+                        {% else %}
+                            <span class="text-muted">Chưa có điểm TB</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body pt-0">
+                    <hr class="mt-0 border-light-subtle">
+                    
+                    <h6 class="text-xs text-muted text-uppercase mb-2 fw-bold">Chi tiết cột điểm</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-borderless align-middle mb-0 text-sm">
+                            <thead>
+                                <tr class="border-bottom border-light">
+                                    <th>Bài kiểm tra/Bài tập</th>
+                                    <th class="text-center" style="width: 80px;">Tối đa</th>
+                                    <th class="text-center" style="width: 80px;">Trọng số</th>
+                                    <th class="text-end" style="width: 100px;">Điểm đạt được</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for g in course.grades %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ g.assignment.title }}</div>
+                                        {% if g.feedback %}
+                                        <small class="text-muted text-2xs d-block"><i class="fa-solid fa-comment-dots text-secondary me-1"></i>{{ g.feedback }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center text-muted">{{ g.assignment.max_score }}</td>
+                                    <td class="text-center text-primary-subtle fw-semibold">{{ g.assignment.weight }}%</td>
+                                    <td class="text-end fw-bold text-dark fs-6">{{ g.score }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-3">Chưa có điểm nào được nhập cho môn này.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-xl py-5 text-center">
+                <i class="fa-solid fa-folder-open text-muted fs-1 mb-3"></i>
+                <p class="text-muted mb-0">Chưa ghi danh vào học phần nào.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-wand-magic-sparkles me-2 text-primary"></i>Dự đoán kết quả học tập</h1>
+            <p class="text-muted mb-0">Ứng dụng Machine Learning để phân tích dữ liệu hiện tại và dự báo điểm cuối kỳ của sinh viên.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="card shadow-sm border-0 rounded-xl">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold text-gray-800">Cấu hình dự đoán cá nhân</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="">
+                        <!-- CSRF -->
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                        <!-- Chọn lớp môn học -->
+                        <div class="mb-3">
+                            <label for="class_subject_id" class="form-label fw-bold">Chọn lớp học phần học tập <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg border-primary-subtle" id="class_subject_id" name="class_subject_id" required>
+                                <option value="" disabled selected>-- Chọn lớp học phần --</option>
+                                {% for cs in class_subjects %}
+                                <option value="{{ cs.id }}">Lớp: {{ cs.class_.class_code }} | Môn: {{ cs.subject.subject_name }} ({{ cs.subject.subject_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Chọn sinh viên (Dynamic) -->
+                        <div class="mb-4">
+                            <label for="student_id" class="form-label fw-bold">Chọn sinh viên dự đoán <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg border-primary-subtle" id="student_id" name="student_id" required disabled>
+                                <option value="" disabled selected>-- Vui lòng chọn lớp học phần trước --</option>
+                            </select>
+                            <small class="text-muted mt-1 d-block">Lưu ý: Chỉ danh sách sinh viên đã ghi danh hoạt động mới xuất hiện.</small>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="d-grid">
+                            <button type="submit" id="btn-predict" class="btn btn-lg btn-primary bg-gradient-primary shadow-sm" disabled>
+                                <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Chạy mô hình dự báo
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Dữ liệu sinh viên theo lớp học phần
+    const studentsByCs = {{ students_by_cs|tojson }};
+    
+    const csSelect = document.getElementById('class_subject_id');
+    const studentSelect = document.getElementById('student_id');
+    const predictBtn = document.getElementById('btn-predict');
+    
+    csSelect.addEventListener('change', function() {
+        const csId = this.value;
+        studentSelect.innerHTML = '<option value="" disabled selected>-- Chọn sinh viên --</option>';
+        
+        if (studentsByCs[csId] && studentsByCs[csId].length > 0) {
+            studentsByCs[csId].forEach(function(student) {
+                const opt = document.createElement('option');
+                opt.value = student.id;
+                opt.textContent = `${student.name} (${student.code || 'Chưa có MSSV'})`;
+                studentSelect.appendChild(opt);
+            });
+            studentSelect.disabled = false;
+            predictBtn.disabled = false;
+        } else {
+            studentSelect.innerHTML = '<option value="" disabled selected>-- Lớp học phần này chưa có sinh viên nào --</option>';
+            studentSelect.disabled = true;
+            predictBtn.disabled = true;
+        }
+    });
+</script>
+{% endblock %}

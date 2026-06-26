@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Lớp-Môn - ClassTools{% endblock %}
+{% block page_title %}Quản lý Lớp học phần{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-layer-group me-2 text-primary"></i>Danh sách Lớp học phần (Lớp - Môn)
+      </h5>
+      <div class="d-flex gap-2 flex-wrap">
+        <div class="search-bar">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-control" id="searchCS" placeholder="Tìm kiếm lớp-môn..."
+                 oninput="filterTable('searchCS', 'csTable')" style="padding-left:40px; width:220px;">
+        </div>
+        <a href="{{ url_for('admin.create_class_subject') }}" class="btn btn-gradient">
+          <i class="fas fa-plus"></i> Gán môn học cho lớp
+        </a>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped" id="csTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Lớp</th>
+            <th>Môn học</th>
+            <th>Giảng viên</th>
+            <th>Học kỳ</th>
+            <th>Năm học</th>
+            <th>Sĩ số</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if class_subjects.items %}
+            {% for cs in class_subjects.items %}
+            <tr>
+              <td>{{ (class_subjects.page - 1) * class_subjects.per_page + loop.index }}</td>
+              <td>
+                <span class="fw-semibold text-primary d-block">{{ cs.class_.class_code }}</span>
+                <small class="text-muted">{{ cs.class_.class_name }}</small>
+              </td>
+              <td>
+                <span class="fw-semibold d-block">{{ cs.subject.subject_name }}</span>
+                <small class="text-muted">{{ cs.subject.subject_code }} ({{ cs.subject.credits }} tín chỉ)</small>
+              </td>
+              <td>
+                {% if cs.teacher %}
+                  <div class="d-flex align-items-center gap-2">
+                    <div style="width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;">
+                      {{ cs.teacher.full_name[0] | upper }}
+                    </div>
+                    {{ cs.teacher.full_name }}
+                  </div>
+                {% else %}
+                  <span class="text-muted">Chưa phân công</span>
+                {% endif %}
+              </td>
+              <td>{{ cs.semester }}</td>
+              <td>{{ cs.academic_year }}</td>
+              <td>
+                <span class="badge bg-light text-dark">
+                  <i class="fas fa-users me-1"></i>{{ cs.enrollments.count() }}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('admin.enrollments', cs_id=cs.id) }}" class="btn btn-sm btn-soft-success" title="Quản lý sinh viên">
+                    <i class="fas fa-user-graduate me-1"></i> Ghi danh
+                  </a>
+                  <form method="POST" action="{{ url_for('admin.delete_class_subject', cs_id=cs.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-sm btn-soft-danger"
+                            data-confirm="Bạn có chắc chắn muốn xóa liên kết lớp-môn này?" title="Xóa">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="8" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Chưa có lớp học phần nào được gán
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    {# Pagination #}
+    {% if class_subjects.pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center px-4 py-3">
+      <span class="text-muted" style="font-size:14px;">
+        Tổng: {{ class_subjects.total }} lớp học phần
+      </span>
+      <nav>
+        <ul class="pagination mb-0">
+          <li class="page-item {% if not class_subjects.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.class_subjects', page=class_subjects.prev_num) }}">
+              <i class="fas fa-chevron-left"></i>
+            </a>
+          </li>
+          {% for p in class_subjects.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+              <li class="page-item {% if p == class_subjects.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('admin.class_subjects', page=p) }}">{{ p }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not class_subjects.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('admin.class_subjects', page=class_subjects.next_num) }}">
+              <i class="fas fa-chevron-right"></i>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

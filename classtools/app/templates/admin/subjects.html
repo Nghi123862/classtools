@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Quản lý Môn học - ClassTools{% endblock %}
+{% block page_title %}Quản lý Môn học{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-book me-2 text-primary"></i>Danh sách Môn học
+      </h5>
+      <div class="d-flex gap-2 flex-wrap">
+        <div class="search-bar">
+          <i class="fas fa-search search-icon"></i>
+          <input type="text" class="form-control" id="searchSubject" placeholder="Tìm kiếm môn..."
+                 oninput="filterTable('searchSubject', 'subjectsTable')" style="padding-left:40px; width:220px;">
+        </div>
+        <button class="btn btn-gradient" data-bs-toggle="modal" data-bs-target="#addSubjectModal">
+          <i class="fas fa-plus"></i> Thêm Môn
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped" id="subjectsTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Mã môn</th>
+            <th>Tên môn</th>
+            <th>Số tín chỉ</th>
+            <th>Mô tả</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if subjects.items %}
+            {% for subject in subjects.items %}
+            <tr>
+              <td>{{ (subjects.page - 1) * subjects.per_page + loop.index }}</td>
+              <td><span class="fw-semibold text-primary">{{ subject.subject_code }}</span></td>
+              <td class="fw-semibold">{{ subject.subject_name }}</td>
+              <td>
+                <span class="badge bg-light text-dark">
+                  <i class="fas fa-credit-card me-1"></i>{{ subject.credits | default(3) }}
+                </span>
+              </td>
+              <td>
+                <span class="text-muted" style="font-size:13px;">
+                  {{ subject.description[:80] if subject.description else 'Chưa có mô tả' }}{% if subject.description and subject.description | length > 80 %}...{% endif %}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button class="btn btn-sm btn-soft-primary" data-bs-toggle="modal"
+                          data-bs-target="#editSubjectModal" title="Sửa"
+                          onclick="editSubject({{ subject.id }}, '{{ subject.subject_code }}', '{{ subject.subject_name | replace("'", "\\'") }}', {{ subject.credits | default(3) }}, '{{ subject.description | default('') | replace("'", "\\'") | replace("\n", " ") | replace("\r", "") }}')">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('admin.delete_subject', subject_id=subject.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-sm btn-soft-danger"
+                            data-confirm="Bạn có chắc chắn muốn xóa môn {{ subject.subject_name }}?" title="Xóa">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="6" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Chưa có môn học nào
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{# ===== Add Subject Modal ===== #}
+<div class="modal fade" id="addSubjectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-plus-circle me-2 text-primary"></i>Thêm Môn học mới</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" action="{{ url_for('admin.create_subject') }}" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Mã môn học</label>
+            <input type="text" class="form-control" name="subject_code" required placeholder="CS101">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tên môn học</label>
+            <input type="text" class="form-control" name="subject_name" required placeholder="Nhập môn Lập trình">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Số tín chỉ</label>
+            <input type="number" class="form-control" name="credits" required min="1" max="10" value="3">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mô tả</label>
+            <textarea class="form-control" name="description" rows="3" placeholder="Mô tả ngắn về môn học..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient"><i class="fas fa-save me-1"></i> Lưu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ===== Edit Subject Modal ===== #}
+<div class="modal fade" id="editSubjectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-pen me-2 text-primary"></i>Chỉnh sửa Môn học</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form method="POST" id="editSubjectForm" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Mã môn học</label>
+            <input type="text" class="form-control" name="subject_code" id="editSubjectCode" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Tên môn học</label>
+            <input type="text" class="form-control" name="subject_name" id="editSubjectName" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Số tín chỉ</label>
+            <input type="number" class="form-control" name="credits" id="editSubjectCredits" required min="1" max="10">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Mô tả</label>
+            <textarea class="form-control" name="description" id="editSubjectDesc" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-gradient"><i class="fas fa-save me-1"></i> Cập nhật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function editSubject(id, code, name, credits, description) {
+  document.getElementById('editSubjectCode').value = code;
+  document.getElementById('editSubjectName').value = name;
+  document.getElementById('editSubjectCredits').value = credits;
+  document.getElementById('editSubjectDesc').value = description;
+  document.getElementById('editSubjectForm').action = '/admin/subjects/' + id + '/edit';
+}
+</script>
+{% endblock %}

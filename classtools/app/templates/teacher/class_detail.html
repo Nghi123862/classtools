@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - ClassTools{% endblock %}
+{% block page_title %}{{ cs.class_.class_code }} &mdash; {{ cs.subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  {# Back Button and Actions #}
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <a href="{{ url_for('teacher.my_classes') }}" class="btn btn-light btn-sm">
+      <i class="fas fa-arrow-left me-1"></i> Quay lại danh sách lớp
+    </a>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('predictions.predict_class', class_id=cs.class_id) }}" class="btn btn-soft-success btn-sm">
+        <i class="fas fa-brain me-1"></i> Dự báo học tập lớp
+      </a>
+      <a href="{{ url_for('teacher.assignments', cs_id=cs.id) }}" class="btn btn-soft-primary btn-sm">
+        <i class="fas fa-tasks me-1"></i> Quản lý bài tập
+      </a>
+      <a href="{{ url_for('grades.grade_list', cs_id=cs.id) }}" class="btn btn-gradient btn-sm">
+        <i class="fas fa-edit me-1"></i> Nhập điểm nhanh
+      </a>
+    </div>
+  </div>
+
+  {# Info Row #}
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="card p-4 h-100" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h6 class="text-muted mb-2">Thông tin lớp học</h6>
+        <h4 class="fw-bold mb-1">{{ cs.class_.class_name }}</h4>
+        <small class="text-muted d-block mb-3">Mã lớp: <code>{{ cs.class_.class_code }}</code></small>
+        <span class="badge bg-soft-primary text-primary px-3 py-1 fs-6">Sĩ số: {{ enrollments|length }} SV</span>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-4 h-100" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h6 class="text-muted mb-2">Thông tin học phần</h6>
+        <h4 class="fw-bold mb-1">{{ cs.subject.subject_name }}</h4>
+        <small class="text-muted d-block mb-3">Mã môn: <code>{{ cs.subject.subject_code }}</code></small>
+        <span class="badge bg-soft-info text-info px-3 py-1 fs-6">Tín chỉ: {{ cs.subject.credits }}</span>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card p-4 h-100" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h6 class="text-muted mb-2">Học kỳ & Năm học</h6>
+        <h4 class="fw-bold mb-1">Học kỳ {{ cs.semester }}</h4>
+        <small class="text-muted d-block mb-3">Năm học: {{ cs.academic_year }}</small>
+        <span class="badge bg-light text-dark px-3 py-1 fs-6">Hoạt động</span>
+      </div>
+    </div>
+  </div>
+
+  {# Tabs #}
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-users-rectangle me-2 text-primary"></i>Bảng điểm chi tiết & Tiến trình học tập
+      </h5>
+    </div>
+    
+    <div class="table-responsive">
+      <table class="table table-bordered table-striped" style="vertical-align: middle;">
+        <thead>
+          <tr>
+            <th style="min-width: 120px;">MSSV</th>
+            <th style="min-width: 180px;">Họ và tên</th>
+            {% for a in assignments %}
+              <th class="text-center" style="font-size:13px; font-weight: 500;">
+                {{ a.title }}
+                <small class="text-muted d-block" style="font-weight:400;">({{ a.weight }}%)</small>
+              </th>
+            {% endfor %}
+            <th class="text-center text-primary" style="min-width: 90px;">ĐTB</th>
+            <th class="text-center" style="min-width: 120px;">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if grade_data %}
+            {% for gd in grade_data %}
+            <tr>
+              <td><code>{{ gd.student.student_code or '-' }}</code></td>
+              <td>
+                <span class="fw-semibold text-dark">{{ gd.student.full_name }}</span>
+              </td>
+              {% for a in assignments %}
+                {% set g = gd.grades.get(a.id) %}
+                <td class="text-center">
+                  {% if g and g.score is not None %}
+                    <span class="fw-semibold">{{ g.score }}</span>
+                  {% else %}
+                    <span class="text-muted">&mdash;</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td class="text-center fw-bold text-gradient">
+                {{ gd.average | round(1) if gd.average is not None else '&mdash;' }}
+              </td>
+              <td class="text-center">
+                <div class="d-flex gap-1 justify-content-center">
+                  <a href="{{ url_for('teacher.student_detail', student_id=gd.student.id, cs_id=cs.id) }}" class="btn btn-sm btn-soft-primary py-1 px-2" title="Xem chi tiết điểm">
+                    <i class="fas fa-eye"></i> Xem
+                  </a>
+                  <a href="{{ url_for('predictions.predict_student') }}?student_id={{ gd.student.id }}&class_subject_id={{ cs.id }}" class="btn btn-sm btn-soft-success py-1 px-2" title="Xem dự đoán AI">
+                    <i class="fas fa-robot"></i> Cảnh báo
+                  </a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="{{ assignments|length + 4 }}" class="text-center py-4 text-muted">
+                <i class="fas fa-user-slash fa-2x mb-2" style="opacity: 0.3;"></i>
+                <p class="mb-0">Chưa có sinh viên nào ghi danh trong lớp học này.</p>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

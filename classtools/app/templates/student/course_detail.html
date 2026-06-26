@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - ClassTools{% endblock %}
+{% block page_title %}{{ cs.subject.subject_name }} ({{ cs.class_.class_code }}){% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  {# Back button #}
+  <div class="mb-4">
+    <a href="{{ url_for('student.my_courses') }}" class="btn btn-light btn-sm">
+      <i class="fas fa-arrow-left me-1"></i> Quay lại danh sách môn
+    </a>
+  </div>
+
+  <div class="row g-4">
+    {# Assignment & Grade Table #}
+    <div class="col-lg-8">
+      <div class="table-container">
+        <div class="table-header d-flex justify-content-between align-items-center">
+          <h5 class="table-title">
+            <i class="fas fa-list-check me-2 text-primary"></i>Kết quả học tập môn học
+          </h5>
+          {% if avg_score is not None %}
+            <div class="text-end">
+              <span class="text-muted style-13 me-2">Điểm TB hiện tại:</span>
+              <span class="fs-5 fw-bold text-gradient">{{ avg_score | round(1) }}</span>
+            </div>
+          {% endif %}
+        </div>
+        
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th>Cột điểm</th>
+                <th>Phân loại</th>
+                <th>Trọng số</th>
+                <th>Điểm số</th>
+                <th>Nhận xét của giảng viên</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% if grades_info %}
+                {% for item in grades_info %}
+                <tr>
+                  <td><span class="fw-semibold">{{ item.assignment.title }}</span></td>
+                  <td>
+                    {% if item.assignment.type == 'homework' %}
+                      <span class="badge bg-soft-primary text-primary">Bài tập về nhà</span>
+                    {% elif item.assignment.type == 'quiz' %}
+                      <span class="badge bg-soft-info text-info">Kiểm tra nhanh</span>
+                    {% elif item.assignment.type == 'midterm' %}
+                      <span class="badge bg-soft-warning text-warning">Giữa kỳ</span>
+                    {% else %}
+                      <span class="badge bg-soft-danger text-danger">Cuối kỳ</span>
+                    {% endif %}
+                  </td>
+                  <td><code>{{ item.assignment.weight }}%</code></td>
+                  <td>
+                    {% if item.grade and item.grade.score is not None %}
+                      <span class="fw-bold fs-6 text-dark">{{ item.grade.score }}</span>
+                      <small class="text-muted">/{{ item.assignment.max_score }}</small>
+                    {% else %}
+                      <span class="text-muted">&mdash;</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="text-muted" style="font-size:13px;">{{ item.grade.feedback or '-' if item.grade else '-' }}</span>
+                  </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted">
+                    <i class="fas fa-inbox me-2"></i>Môn học này chưa có cột điểm nào được thiết lập.
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    {# ML Prediction Side Card #}
+    <div class="col-lg-4">
+      <div class="card p-4 mb-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-brain me-2"></i>Dự báo học tập từ AI</h5>
+        
+        {% if predictions %}
+          {% set latest = predictions[0] %}
+          <div class="text-center py-3 border-bottom mb-3">
+            <div class="mb-2">Xếp loại dự báo</div>
+            <div class="display-4 fw-bold text-gradient mb-1">{{ latest.predicted_grade }}</div>
+            <div class="text-muted mb-2">Điểm dự báo: <strong class="text-dark">{{ latest.predicted_score | round(1) }}</strong></div>
+            
+            <div class="d-flex justify-content-center gap-2 mt-2">
+              {% if latest.risk_level == 'low' %}
+                <span class="badge badge-status-active"><i class="fas fa-circle-check me-1"></i>An toàn</span>
+              {% elif latest.risk_level == 'medium' %}
+                <span class="badge badge-role-teacher"><i class="fas fa-circle-exclamation me-1"></i>Rủi ro TB</span>
+              {% elif latest.risk_level == 'high' %}
+                <span class="badge bg-soft-danger text-danger"><i class="fas fa-triangle-exclamation me-1"></i>Rủi ro Cao</span>
+              {% else %}
+                <span class="badge bg-danger text-white"><i class="fas fa-skull-crossbones me-1"></i>Nguy cấp</span>
+              {% endif %}
+              <span class="badge bg-light text-dark">Độ tin cậy: {{ (latest.confidence * 100) | round(0) }}%</span>
+            </div>
+          </div>
+          
+          <h6 class="fw-bold mb-2" style="font-size:13px;"><i class="fas fa-history me-1"></i>Lịch sử dự báo</h6>
+          <div class="timeline-mini">
+            {% for pred in predictions %}
+            <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom" style="font-size:13px;">
+              <div>
+                <span class="fw-semibold text-primary">{{ pred.predicted_grade }}</span>
+                <span class="text-muted">({{ pred.predicted_score | round(1) }})</span>
+              </div>
+              <div class="text-muted" style="font-size:11px;">
+                {{ pred.predicted_at.strftime('%d/%m/%Y') }}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted">
+            <i class="fas fa-robot fa-2x mb-2 text-muted" style="opacity: 0.3;"></i>
+            <p class="mb-0" style="font-size:13px;">Hệ thống chưa tạo dự báo học tập cho bạn ở môn học này.</p>
+            <small>Dự đoán sẽ tự động được cập nhật khi giảng viên chạy mô hình AI.</small>
+          </div>
+        {% endif %}
+      </div>
+      
+      <div class="card p-4" style="border-radius:12px; border:1px solid var(--border-color); background: var(--bg-card);">
+        <h5 class="fw-bold mb-3 text-primary"><i class="fas fa-user-tie me-2"></i>Thông tin giảng viên</h5>
+        <div class="d-flex align-items-center gap-3">
+          <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;flex-shrink:0;">
+            {{ cs.teacher.full_name[0] | upper if cs.teacher else 'G' }}
+          </div>
+          <div>
+            <h6 class="fw-bold mb-1">{{ cs.teacher.full_name if cs.teacher else 'Chưa phân công' }}</h6>
+            <span class="text-muted d-block" style="font-size:13px;"><i class="fas fa-envelope me-1"></i>{{ cs.teacher.email if cs.teacher else '-' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

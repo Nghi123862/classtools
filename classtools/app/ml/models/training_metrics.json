@@ -1,0 +1,75 @@
+{
+  "best_model_name": "LogisticRegression",
+  "feature_names": [
+    "avg_assignment_score",
+    "avg_quiz_score",
+    "midterm_score",
+    "attendance_rate",
+    "assignment_submission_rate",
+    "login_frequency",
+    "study_hours",
+    "previous_gpa",
+    "num_courses"
+  ],
+  "grade_names": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "F"
+  ],
+  "models": {
+    "RandomForest": {
+      "accuracy": 0.83,
+      "precision": 0.8335229770229771,
+      "recall": 0.83,
+      "f1": 0.8302815499383004,
+      "cv_score": 0.7889194922162418,
+      "cv_accuracy_mean": 0.7925000000000001,
+      "cv_accuracy_std": 0.012747548783981964,
+      "best_params": {
+        "max_depth": 10,
+        "min_samples_leaf": 1,
+        "min_samples_split": 5,
+        "n_estimators": 200
+      },
+      "training_time": 7.708314895629883
+    },
+    "GradientBoosting": {
+      "accuracy": 0.77,
+      "precision": 0.7720217209690893,
+      "recall": 0.77,
+      "f1": 0.7697036770007208,
+      "cv_score": 0.7763284383297095,
+      "cv_accuracy_mean": 0.7775,
+      "cv_accuracy_std": 0.02150581316760657,
+      "best_params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "min_samples_split": 5,
+        "n_estimators": 200
+      },
+      "training_time": 9.1372549533844
+    },
+    "LogisticRegression": {
+      "accuracy": 0.85,
+      "precision": 0.8511343908551868,
+      "recall": 0.85,
+      "f1": 0.8457052134887268,
+      "cv_score": 0.7998978777591166,
+      "cv_accuracy_mean": 0.805,
+      "cv_accuracy_std": 0.02573907535246749,
+      "best_params": {
+        "C": 1.0,
+        "solver": "lbfgs"
+      },
+      "training_time": 0.052925825119018555
+    }
+  },
+  "regressor": {
+    "mse": 0.22574785250000026,
+    "mae": 0.38658500000000035,
+    "rmse": 0.4751293008224185,
+    "r2": 0.9109426392158301
+  }
+}

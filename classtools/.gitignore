@@ -1,0 +1,46 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+
+# === Môi trường ảo ===
+venv/
+env/
+.env
+.venv/
+ENV/
+
+# === Database (không đẩy db thật lên) ===
+data/classtools.db
+*.db
+*.sqlite3
+
+# === File hệ thống ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === IDE / Editor ===
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# === Logs ===
+*.log
+logs/
+
+# === ML Models (file lớn - không đẩy lên) ===
+app/ml/models/*.joblib
+app/ml/models/*.pkl
+
+# === Upload files ===
+uploads/
+
+# === Biến môi trường bí mật ===
+.env
+*.env
+config.local.py

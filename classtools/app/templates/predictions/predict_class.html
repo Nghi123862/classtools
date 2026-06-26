@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-users-gear me-2 text-primary"></i>Dự đoán kết quả cả lớp</h1>
+            <p class="text-muted mb-0">Chạy mô hình dự báo hàng loạt cho toàn bộ danh sách sinh viên ghi danh trong lớp học phần.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6 mx-auto">
+            <div class="card shadow-sm border-0 rounded-xl">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold text-gray-800">Cấu hình dự đoán lớp học</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="">
+                        <!-- CSRF -->
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                        <!-- Chọn lớp môn học -->
+                        <div class="mb-4">
+                            <label for="class_subject_id" class="form-label fw-bold">Chọn lớp học phần học tập <span class="text-danger">*</span></label>
+                            <select class="form-select form-select-lg border-primary-subtle" id="class_subject_id" name="class_subject_id" required>
+                                <option value="" disabled selected>-- Chọn lớp học phần --</option>
+                                {% for cs in class_subjects %}
+                                <option value="{{ cs.id }}">Lớp: {{ cs.class_.class_code }} | Môn: {{ cs.subject.subject_name }} ({{ cs.subject.subject_code }})</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted mt-1 d-block">Mô hình sẽ tự động duyệt qua từng sinh viên hoạt động trong lớp, trích xuất dữ liệu điểm hiện có và lịch sử truy cập để ước lượng điểm kết thúc học phần.</small>
+                        </div>
+
+                        <!-- Submit -->
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-lg btn-success bg-gradient-success shadow-sm">
+                                <i class="fa-solid fa-play me-2"></i> Chạy dự đoán đồng loạt
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

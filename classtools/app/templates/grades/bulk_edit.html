@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-list-check me-2 text-primary"></i>Nhập điểm hàng loạt</h1>
+            <p class="text-muted mb-0">Lớp: <strong>{{ cs.class_.class_name }}</strong> | Môn học: <strong>{{ cs.subject.subject_name }}</strong></p>
+            <p class="text-muted mb-0">Cột điểm: <span class="badge bg-primary fs-6 mt-1">{{ assignment.title }} (Max: {{ assignment.max_score }}, Trọng số: {{ assignment.weight }}%)</span></p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="{{ url_for('grades.grade_list', cs_id=cs.id) }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-xmark me-1"></i> Hủy & Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Hướng dẫn nhanh -->
+    <div class="alert alert-info border-0 shadow-sm rounded-lg d-flex align-items-center mb-4" role="alert">
+        <i class="fa-solid fa-circle-info fs-4 me-3 text-info"></i>
+        <div>
+            <strong>Hướng dẫn nhanh:</strong> Điền điểm số (từ 0 đến {{ assignment.max_score }}) và nhận xét tùy chọn cho mỗi sinh viên dưới đây, sau đó nhấn nút <strong>"Lưu tất cả điểm"</strong> ở cuối trang. Các dòng để trống sẽ không được lưu hoặc giữ nguyên điểm cũ.
+        </div>
+    </div>
+
+    <!-- Bảng nhập điểm -->
+    <div class="card shadow-sm border-0 rounded-xl mb-4">
+        <form method="POST" action="">
+            <!-- CSRF Token cho Flask -->
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            
+            <div class="card-body px-0 py-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-dark text-uppercase text-xs">
+                            <tr>
+                                <th class="ps-4" style="width: 100px;">MSSV</th>
+                                <th style="min-width: 200px;">Sinh viên</th>
+                                <th style="width: 150px;">Điểm số (Max: {{ assignment.max_score }})</th>
+                                <th class="pe-4">Nhận xét / Phản hồi của giảng viên</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in grade_data %}
+                            <tr>
+                                <td class="ps-4 fw-semibold text-muted">{{ row.student.student_code or '-' }}</td>
+                                <td>
+                                    <div class="fw-bold">{{ row.student.full_name }}</div>
+                                    <small class="text-muted">{{ row.student.email }}</small>
+                                </td>
+                                <td>
+                                    <input type="number" 
+                                           name="score_{{ row.enrollment.id }}" 
+                                           value="{{ row.grade.score if row.grade and row.grade.score is not None else '' }}" 
+                                           class="form-control form-control-md fw-bold text-center border-primary-subtle" 
+                                           placeholder="Chưa có"
+                                           step="0.1" 
+                                           min="0" 
+                                           max="{{ assignment.max_score }}">
+                                </td>
+                                <td class="pe-4">
+                                    <input type="text" 
+                                           name="feedback_{{ row.enrollment.id }}" 
+                                           value="{{ row.grade.feedback if row.grade and row.grade.feedback is not None else '' }}" 
+                                           class="form-control form-control-md" 
+                                           placeholder="Nhập nhận xét (tùy chọn)...">
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <span class="text-muted">Không tìm thấy sinh viên nào trong học phần này.</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card-footer bg-white py-3 text-end pe-4 border-0">
+                <button type="submit" class="btn btn-lg btn-success px-5 bg-gradient-success shadow-sm">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu tất cả điểm
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

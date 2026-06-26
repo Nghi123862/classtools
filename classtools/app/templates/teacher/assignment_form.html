@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - ClassTools{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm p-4 animate-fade-in" style="max-width: 600px; margin: 0 auto; border-radius: 12px; border: 1px solid var(--border-color); background: var(--bg-card);">
+    <h4 class="mb-4 text-primary fw-bold"><i class="fas fa-file-pen me-2"></i>{{ title }}</h4>
+    <form method="POST" class="needs-validation" novalidate>
+        {{ form.csrf_token }}
+        
+        {% for field in form %}
+            {% if field.type == 'HiddenField' or field.name == 'csrf_token' %}
+                {{ field }}
+            {% else %}
+                <div class="mb-3">
+                    {{ field.label(class="form-label fw-semibold") }}
+                    {% if field.type == 'SelectField' %}
+                        {{ field(class="form-select") }}
+                    {% elif field.type == 'TextAreaField' %}
+                        {{ field(class="form-control", rows=4, placeholder="Mô tả nội dung, yêu cầu của bài tập...") }}
+                    {% else %}
+                        {{ field(class="form-control", placeholder="Nhập " + field.label.text | lower) }}
+                    {% endif %}
+                    {% if field.errors %}
+                        {% for error in field.errors %}
+                            <div class="text-danger mt-1" style="font-size:13px;"><i class="fas fa-exclamation-circle me-1"></i>{{ error }}</div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+        
+        <div class="d-flex gap-2 justify-content-end mt-4">
+            <a href="{{ url_for('teacher.assignments', cs_id=cs.id) }}" class="btn btn-light">Hủy</a>
+            <button type="submit" class="btn btn-gradient">
+                <i class="fas fa-save me-1"></i> Lưu bài tập
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

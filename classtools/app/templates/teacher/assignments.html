@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} - ClassTools{% endblock %}
+{% block page_title %}{{ title }} &mdash; {{ cs.subject.subject_name }}{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <a href="{{ url_for('teacher.class_detail', cs_id=cs.id) }}" class="btn btn-light btn-sm">
+      <i class="fas fa-arrow-left me-1"></i> Quay lại chi tiết lớp
+    </a>
+    <a href="{{ url_for('teacher.create_assignment', cs_id=cs.id) }}" class="btn btn-gradient btn-sm">
+      <i class="fas fa-plus me-1"></i> Thêm bài tập mới
+    </a>
+  </div>
+
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-tasks me-2 text-primary"></i>Danh sách bài tập và bài kiểm tra
+      </h5>
+    </div>
+    
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Tiêu đề</th>
+            <th>Loại bài</th>
+            <th>Điểm tối đa</th>
+            <th>Trọng số</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if assignments %}
+            {% for a in assignments %}
+            <tr>
+              <td>
+                <span class="fw-semibold d-block text-dark">{{ a.title }}</span>
+                <small class="text-muted">{{ a.description[:85] if a.description else 'Không có mô tả' }}</small>
+              </td>
+              <td>
+                {% if a.type == 'homework' %}
+                  <span class="badge bg-soft-primary text-primary">Bài tập</span>
+                {% elif a.type == 'quiz' %}
+                  <span class="badge bg-soft-info text-info">Kiểm tra nhanh</span>
+                {% elif a.type == 'midterm' %}
+                  <span class="badge bg-soft-warning text-warning">Giữa kỳ</span>
+                {% else %}
+                  <span class="badge bg-soft-danger text-danger">Cuối kỳ</span>
+                {% endif %}
+              </td>
+              <td><code>{{ a.max_score }}</code></td>
+              <td><code>{{ a.weight }}%</code></td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('teacher.grade_assignment', assignment_id=a.id) }}" class="btn btn-sm btn-soft-success" title="Chấm điểm">
+                    <i class="fas fa-marker me-1"></i> Chấm điểm
+                  </a>
+                  <a href="{{ url_for('teacher.edit_assignment', assignment_id=a.id) }}" class="btn btn-sm btn-soft-primary" title="Sửa">
+                    <i class="fas fa-pen"></i>
+                  </a>
+                  <form method="POST" action="{{ url_for('teacher.delete_assignment', assignment_id=a.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="button" class="btn btn-sm btn-soft-danger"
+                            data-confirm="Bạn có chắc chắn muốn xóa bài tập này không?" title="Xóa">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Chưa có bài tập nào được thiết lập.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

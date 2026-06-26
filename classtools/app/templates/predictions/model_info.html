@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fa-solid fa-gears me-2 text-primary"></i>Thông tin mô hình học máy</h1>
+            <p class="text-muted mb-0">Cấu hình mô hình dự đoán kết quả học tập ClassTools Smart Predict.</p>
+        </div>
+    </div>
+
+    <!-- Trạng thái mô hình và thông số tổng quan -->
+    <div class="row g-4 mb-4">
+        <!-- Trạng thái mô hình -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="card-title mb-0 fw-bold text-gray-800"><i class="fa-solid fa-server text-success me-2"></i>Mô hình đang kích hoạt</h5>
+                </div>
+                <div class="card-body pt-0">
+                    <div class="p-3 bg-light rounded-lg mb-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h6 class="fw-bold mb-1 text-dark">{{ info.current_model }}</h6>
+                                <p class="text-sm text-secondary mb-0">{{ info.description }}</p>
+                            </div>
+                            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                <span class="badge bg-success rounded-pill px-3 py-2 text-xs uppercase"><i class="fa-solid fa-circle-check me-1"></i>Đang hoạt động</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold text-xs uppercase text-muted mb-2">Các thuộc tính đầu vào (Features) được sử dụng:</h6>
+                    <div class="row g-2">
+                        {% for feature in info.features_used %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-2 border rounded text-xs text-secondary bg-light text-truncate" title="{{ feature }}">
+                                <i class="fa-solid fa-calculator text-primary-subtle me-1"></i>{{ feature }}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thống kê chung -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h6 class="card-title text-uppercase text-xs text-muted mb-0 font-weight-bold">Thống kê lượt chạy dự báo</h6>
+                </div>
+                <div class="card-body pt-0">
+                    <div class="text-center my-3">
+                        <small class="text-muted d-block text-xs uppercase">Tổng số lượt chạy dự đoán</small>
+                        <span class="display-4 fw-black text-primary">{{ info.total_predictions }}</span>
+                        <small class="text-muted d-block text-xs mt-1">Lần thực hiện trên hệ thống</small>
+                    </div>
+                    <hr class="border-light">
+                    <!-- Phân phối Risk level -->
+                    <div class="d-flex flex-column gap-2 text-sm">
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fa-solid fa-circle text-success me-2 text-xs"></i>An toàn:</span>
+                            <span class="fw-bold">{{ info.risk_distribution.low }} lượt</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fa-solid fa-circle text-warning me-2 text-xs"></i>Trung bình:</span>
+                            <span class="fw-bold">{{ info.risk_distribution.medium }} lượt</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fa-solid fa-circle me-2 text-xs" style="color: #f97316;"></i>Rủi ro cao:</span>
+                            <span class="fw-bold" style="color: #f97316;">{{ info.risk_distribution.high }} lượt</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fa-solid fa-circle text-danger me-2 text-xs"></i>Nguy cấp:</span>
+                            <span class="fw-bold text-danger">{{ info.risk_distribution.critical }} lượt</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Đồ thị ma trận nhầm lẫn & So sánh model (nếu đã train ML) -->
+    <div class="row g-4">
+        <!-- Đồ thị và trực quan hóa -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="card-title mb-0 fw-bold text-gray-800"><i class="fa-solid fa-circle-nodes text-primary me-2"></i>Ma trận nhầm lẫn (Confusion Matrix)</h5>
+                </div>
+                <div class="card-body pt-0 text-center">
+                    <p class="text-muted text-sm text-start mb-3">Ma trận nhầm lẫn biểu diễn khả năng phân loại chính xác các nhãn điểm (A, B, C, D, F) của mô hình học máy học phần.</p>
+                    <div class="p-2 border rounded-lg bg-light d-inline-block w-100">
+                        <!-- Hiển thị ảnh confusion matrix được sinh ra sau khi train model -->
+                        <img src="{{ url_for('static', filename='img/confusion_matrix_' ~ info.best_model_suffix ~ '.png') }}" 
+                             alt="Confusion Matrix" 
+                             class="img-fluid rounded shadow-sm"
+                             onerror="this.onerror=null; this.src='https://placehold.co/500x400/eceff1/37474f?text=Ma+Trận+Chưa+Khởi+Tạo\nChạy+train_model.py+để+sinh+ảnh';">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white py-3 border-0">
+                    <h5 class="card-title mb-0 fw-bold text-gray-800"><i class="fa-solid fa-ranking-star text-primary me-2"></i>Tầm quan trọng của thuộc tính</h5>
+                </div>
+                <div class="card-body pt-0 text-center">
+                    <p class="text-muted text-sm text-start mb-3">Mức độ ảnh hưởng trung bình của các yếu tố đầu vào đối với độ chính xác của mô hình phân loại cây quyết định.</p>
+                    <div class="p-2 border rounded-lg bg-light d-inline-block w-100">
+                        <img src="{{ url_for('static', filename='img/feature_importance_' ~ info.best_model_suffix ~ '.png') }}" 
+                             alt="Feature Importance Chart" 
+                             class="img-fluid rounded shadow-sm"
+                             onerror="this.onerror=null; this.src='https://placehold.co/500x400/eceff1/37474f?text=Đồ+Thị+Chưa+Khởi+Tạo\nChạy+train_model.py+để+sinh+ảnh';">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

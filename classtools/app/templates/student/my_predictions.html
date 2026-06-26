@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Kết quả dự báo AI - ClassTools{% endblock %}
+{% block page_title %}Kết quả dự báo học tập AI{% endblock %}
+
+{% block content %}
+<div class="animate-fade-in">
+  <div class="table-container">
+    <div class="table-header">
+      <h5 class="table-title">
+        <i class="fas fa-brain me-2 text-primary"></i>Lịch sử dự đoán kết quả học tập từ Mô hình AI
+      </h5>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Thời điểm</th>
+            <th>Học phần</th>
+            <th>Lớp</th>
+            <th>Xếp loại dự báo</th>
+            <th>Điểm dự báo</th>
+            <th>Độ tin cậy</th>
+            <th>Mức độ rủi ro</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if predictions %}
+            {% for pred in predictions %}
+            <tr>
+              <td><code>{{ pred.predicted_at.strftime('%H:%M - %d/%m/%Y') if pred.predicted_at else '-' }}</code></td>
+              <td>
+                <span class="fw-semibold text-dark">{{ pred.class_subject.subject.subject_name }}</span>
+                <small class="text-muted d-block">Mã môn: {{ pred.class_subject.subject.subject_code }}</small>
+              </td>
+              <td>{{ pred.class_subject.class_.class_code }}</td>
+              <td><span class="fw-bold fs-5 text-primary">{{ pred.predicted_grade }}</span></td>
+              <td><span class="fw-bold fs-5 text-dark">{{ pred.predicted_score | round(1) }}</span></td>
+              <td>
+                <span class="badge bg-light text-dark">
+                  {{ (pred.confidence * 100) | round(0) }}%
+                </span>
+              </td>
+              <td>
+                {% if pred.risk_level == 'low' %}
+                  <span class="badge badge-status-active"><i class="fas fa-circle-check me-1"></i>An toàn</span>
+                {% elif pred.risk_level == 'medium' %}
+                  <span class="badge badge-role-teacher"><i class="fas fa-circle-exclamation me-1"></i>Rủi ro TB</span>
+                {% elif pred.risk_level == 'high' %}
+                  <span class="badge bg-soft-danger text-danger"><i class="fas fa-triangle-exclamation me-1"></i>Rủi ro Cao</span>
+                {% else %}
+                  <span class="badge bg-danger text-white"><i class="fas fa-skull-crossbones me-1"></i>Nguy cấp</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">
+                <i class="fas fa-inbox me-2"></i>Hiện chưa có kết quả dự báo nào từ hệ thống.
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
